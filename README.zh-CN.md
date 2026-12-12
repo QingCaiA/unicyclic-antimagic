@@ -1,6 +1,8 @@
 # 单圈图的局部反幻全染色数没有上界
 
-> **形式化验证进行中。** 下文和 PDF 保留原研究稿，全部结论目前尚待证明助手内核核验。请以[逐项核验清单](FORMAL.md)为准。
+> **已通过 Lean 4.19.0 内核检查。** [逐项核验清单](FORMAL.md) · [反例证明](Unicyclic/Triangle.lean) · [主定理](Unicyclic/Results.lean) · [公理报告](verification/statements.txt) · [内核重放记录](verification/replay.txt)
+>
+> 在仓库根目录运行 `python check.py --fetch` 可复核形式化证明。下文及 PDF 保留原稿，数值样例与形式化证明分开检查。
 
 [English](README.md) · [英文论文 PDF](note.pdf) · [验证程序](verify.py)
 

@@ -1,6 +1,8 @@
 # Unbounded local antimagic total chromatic number on unicyclic graphs
 
-> **Formal verification pending.** The text and PDF below are the original mathematical draft. None of its results has yet been certified by a proof assistant. See the [claim-by-claim register](FORMAL.md) before relying on these claims.
+> **Lean 4.19.0 kernel checks passed.** [Claim-by-claim register](FORMAL.md) · [Counterexamples](Unicyclic/Triangle.lean) · [Main theorems](Unicyclic/Results.lean) · [Axiom reports](verification/statements.txt) · [Kernel replay](verification/replay.txt)
+>
+> Run `python check.py --fetch` to reproduce the formal checks. The original manuscript is preserved below. The numerical examples are separate from the proofs.
 
 [中文版](README.zh-CN.md) · [Research note (PDF)](note.pdf) · [Verification code](verify.py)
 

@@ -1,0 +1,416 @@
+def LAT.IsUnicyclic : {V : Type} → (V → V) → Prop :=
+fun {V} p => ∃ r n, 3 ≤ n ∧ p^[n] r = r ∧ (Function.Injective fun i => p^[↑i] r) ∧ ∀ (v : V), ∃ k, p^[k] v = r
+def LAT.DiamLE : {V : Type} → (V → V) → ℕ → Prop :=
+fun {V} p n => ∀ (x y : V), ∃ i j, i + j ≤ n ∧ p^[i] x = p^[j] y
+def LAT.ThreeChromatic : {V : Type} → (V → V) → Prop :=
+fun {V} p => (∃ f, ∀ (x : V), f x ≠ f (p x)) ∧ ¬∃ f, ∀ (x : V), f x ≠ f (p x)
+def LAT.copies : {V : Type} → (V → V) → (c : ℕ) → Fin c × V → Fin c × V :=
+fun {V} p c x => (x.1, p x.2)
+def LAT.Legal : {V : Type} → [inst : Fintype V] → LAT.Labels V → Prop :=
+fun {V} [Fintype V] f => Function.Injective f ∧ ∀ (a : Bool × V), 1 ≤ f a ∧ f a ≤ 2 * Fintype.card V
+def LAT.wt : {V : Type} → [inst : Fintype V] → [inst : DecidableEq V] → (V → V) → LAT.Labels V → V → ℕ :=
+fun {V} [Fintype V] [DecidableEq V] p f x => f (false, x) + f (true, x) + ∑ y ∈ {y | p y = x}, f (true, y)
+def LAT.Proper : {V : Type} → [inst : Fintype V] → [inst : DecidableEq V] → (V → V) → LAT.Labels V → Prop :=
+fun {V} [Fintype V] [DecidableEq V] p f => ∀ (v : V), LAT.wt p f v ≠ LAT.wt p f (p v)
+def LAT.colors : {V : Type} → [inst : Fintype V] → [inst : DecidableEq V] → (V → V) → LAT.Labels V → ℕ :=
+fun {V} [Fintype V] [DecidableEq V] p f => (Finset.image (LAT.wt p f) Finset.univ).card
+def LAT.Exact : {V : Type} → [inst : Fintype V] → [inst : DecidableEq V] → (V → V) → ℕ → Prop :=
+fun {V} [Fintype V] [DecidableEq V] p s =>
+  (∃ f, LAT.Legal f ∧ LAT.Proper p f ∧ LAT.colors p f ≤ s) ∧
+    ∀ (f : LAT.Labels V), LAT.Legal f → LAT.Proper p f → s ≤ LAT.colors p f
+def LAT.OrdinaryUnicyclic : {V : Type} → [inst : Fintype V] → Finset (V × V) → Prop :=
+fun {V} [Fintype V] E =>
+  Nonempty V ∧
+    (∀ (x : V), (x, x) ∉ E) ∧
+      (∀ (x y : V), (x, y) ∈ E → (y, x) ∈ E) ∧ (∀ (x y : V), ∃ n, LAT.EdgeWalk E n x y) ∧ E.card = 2 * Fintype.card V
+def LAT.UnboundedAt : ℕ → Prop :=
+fun d => ∀ (B : ℕ), ∃ V x x_1 p s, LAT.IsUnicyclic p ∧ LAT.DiamLE p d ∧ LAT.Exact p s ∧ B < s
+def LAT.Triangle.Certificate : {k δ : ℕ} → LAT.Labels (LAT.Triangle.V k δ) → ℕ → ℕ → ℕ → Prop :=
+fun {k δ} f x y z =>
+  LAT.Legal f ∧
+    LAT.Proper (LAT.Triangle.p k δ) f ∧
+      LAT.colors (LAT.Triangle.p k δ) f ≤ 3 ∧ LAT.Triangle.W f 0 = x ∧ LAT.Triangle.W f 1 = y ∧ LAT.Triangle.W f 2 = z
+def LAT.Uniform : {U : Type} →
+  [inst : Fintype U] → [inst_1 : DecidableEq U] → (m : ℕ) → (h : U → ℕ) → LAT.Labels (LAT.Node m h) → Prop :=
+fun {U} [Fintype U] [DecidableEq U] m h f =>
+  (Function.Injective fun i => LAT.wt (LAT.parent m h) f (LAT.tri m h i)) ∧
+    (∀ (u v : U), h u = h v → LAT.wt (LAT.parent m h) f (LAT.hub m h u) = LAT.wt (LAT.parent m h) f (LAT.hub m h v)) ∧
+      ∃ w,
+        (∀ (i : Fin 3) (j : Fin (LAT.tc U m i)), LAT.wt (LAT.parent m h) f (LAT.tl m h i j) = w) ∧
+          ∀ (u : U) (j : Fin (h u)) (b : Bool), LAT.wt (LAT.parent m h) f (LAT.hl m h u j b) = w
+def LAT.Balanced : {V : Type} → [inst : Fintype V] → [inst : DecidableEq V] → (V → V) → (Bool × V → Bool) → Prop :=
+fun {V} [Fintype V] [DecidableEq V] p g =>
+  ∀ (x : V), 2 * LAT.wt p (fun a => if g a = true then 1 else 0) x = LAT.wt p (fun x => 1) x
+LAT.Legal.exhausts {V : Type} [Fintype V] {f : LAT.Labels V} (hf : LAT.Legal f) :
+  Finset.image f Finset.univ = Finset.Icc 1 (2 * Fintype.card V)
+'LAT.Legal.exhausts' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Exact.attained {V : Type} [Fintype V] [DecidableEq V] {p : V → V} {s : ℕ} (h : LAT.Exact p s) :
+  ∃ f, LAT.Legal f ∧ LAT.Proper p f ∧ LAT.colors p f = s
+'LAT.Exact.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Exact.unique {V : Type} [Fintype V] [DecidableEq V] {p : V → V} {s r : ℕ} (hs : LAT.Exact p s)
+  (hr : LAT.Exact p r) : s = r
+'LAT.Exact.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.wt_terms {V : Type} [Fintype V] [DecidableEq V] (p : V → V) (f : LAT.Labels V) (v : V) (hne : p v ≠ v) :
+  LAT.wt p f v = ∑ a ∈ LAT.terms p v, f a
+'LAT.wt_terms' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.proper_iff_adjacent {V : Type} [Fintype V] [DecidableEq V] (p : V → V) (f : LAT.Labels V) :
+  LAT.Proper p f ↔ ∀ (x y : V), (x, y) ∈ LAT.edgeSetOf p → LAT.wt p f x ≠ LAT.wt p f y
+'LAT.proper_iff_adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.weight_as_neighbor_sum {V : Type} [Fintype V] [DecidableEq V] {p : V → V} (hu : LAT.IsUnicyclic p)
+  (f : LAT.Labels V) (x : V) :
+  LAT.wt p f x = f (false, x) + ∑ y ∈ LAT.neighbors (LAT.edgeSetOf p) x, f (true, LAT.tailIndex p x y)
+'LAT.weight_as_neighbor_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.ordinary_unicyclic_iff {V : Type} [Fintype V] [DecidableEq V] {E : Finset (V × V)} :
+  LAT.OrdinaryUnicyclic E ↔ ∃ p, LAT.IsUnicyclic p ∧ LAT.edgeSetOf p = E
+'LAT.ordinary_unicyclic_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.ordinary_diam_iff {V : Type} [Fintype V] [DecidableEq V] (p : V → V) (d : ℕ) :
+  LAT.OrdinaryDiamLE (LAT.edgeSetOf p) d ↔ LAT.DiamLE p d
+'LAT.ordinary_diam_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.exact_orientation_iff {V : Type} [Fintype V] [DecidableEq V] {p q : V → V} (hp : LAT.IsUnicyclic p)
+  (hq : LAT.IsUnicyclic q) (same : LAT.edgeSetOf p = LAT.edgeSetOf q) (s : ℕ) : LAT.Exact p s ↔ LAT.Exact q s
+'LAT.exact_orientation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.single {V : Type} [Fintype V] [DecidableEq V] {p : V → V} {s : ℕ} (h : LAT.Exact (LAT.copies p 1) s) : LAT.Exact p s
+'LAT.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.T_structure (a b d : ℕ) :
+  LAT.IsUnicyclic (LAT.Triangle.T a b d) ∧
+    LAT.ThreeChromatic (LAT.Triangle.T a b d) ∧
+      LAT.DiamLE (LAT.Triangle.T a b d) 3 ∧ Fintype.card (Fin 3 ⊕ Fin a ⊕ Fin b ⊕ Fin d) = 3 + a + b + d
+'LAT.Triangle.T_structure' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.reindex_graph (k δ : ℕ) :
+  Function.Bijective (LAT.Triangle.reindex k δ) ∧
+    ∀ (v : Fin 3 ⊕ Fin k ⊕ Fin k ⊕ Fin (k + δ)),
+      LAT.Triangle.reindex k δ (LAT.Triangle.T k k (k + δ) v) = LAT.Triangle.p k δ (LAT.Triangle.reindex k δ v)
+'LAT.Triangle.reindex_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.classification (k δ : ℕ) (hk : 0 < k) (hd : δ ≤ 1) :
+  LAT.IsUnicyclic (LAT.Triangle.p k δ) ∧
+    LAT.ThreeChromatic (LAT.Triangle.p k δ) ∧
+      LAT.DiamLE (LAT.Triangle.p k δ) 3 ∧ LAT.Exact (LAT.Triangle.p k δ) (if k < 3 then 3 else 4)
+'LAT.Triangle.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.exact_T (k δ : ℕ) (hk : 0 < k) (hd : δ ≤ 1) :
+  LAT.Exact (LAT.Triangle.T k k (k + δ)) (if k < 3 then 3 else 4)
+'LAT.Triangle.exact_T' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.example_12 :
+  Fintype.card (LAT.Triangle.V 3 0) = 12 ∧
+    LAT.Exact (LAT.Triangle.p 3 0) 4 ∧
+      LAT.Triangle.four 3 0 =
+          LAT.Triangle.table 3 0 [1, 2, 3, 24, 23, 22, 21, 20, 19, 18, 17, 16]
+            [4, 6, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15] ∧
+        LAT.Legal (LAT.Triangle.four 3 0) ∧
+          LAT.Proper (LAT.Triangle.p 3 0) (LAT.Triangle.four 3 0) ∧
+            LAT.Triangle.W (LAT.Triangle.four 3 0) 0 = 34 ∧
+              LAT.Triangle.W (LAT.Triangle.four 3 0) 1 = 45 ∧
+                LAT.Triangle.W (LAT.Triangle.four 3 0) 2 = 56 ∧
+                  ∀ (a : LAT.Triangle.Leaf 3 0), LAT.wt (LAT.Triangle.p 3 0) (LAT.Triangle.four 3 0) (Sum.inr a) = 31
+'LAT.Triangle.example_12' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.example_13 :
+  Fintype.card (LAT.Triangle.V 3 1) = 13 ∧
+    LAT.Exact (LAT.Triangle.p 3 1) 4 ∧
+      LAT.Triangle.four 3 1 =
+          LAT.Triangle.table 3 1 [1, 2, 3, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17]
+            [4, 6, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] ∧
+        LAT.Legal (LAT.Triangle.four 3 1) ∧
+          LAT.Proper (LAT.Triangle.p 3 1) (LAT.Triangle.four 3 1) ∧
+            LAT.Triangle.W (LAT.Triangle.four 3 1) 0 = 34 ∧
+              LAT.Triangle.W (LAT.Triangle.four 3 1) 1 = 45 ∧
+                LAT.Triangle.W (LAT.Triangle.four 3 1) 2 = 72 ∧
+                  ∀ (a : LAT.Triangle.Leaf 3 1), LAT.wt (LAT.Triangle.p 3 1) (LAT.Triangle.four 3 1) (Sum.inr a) = 33
+'LAT.Triangle.example_13' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.leaf_sum_13 {f : LAT.Labels (LAT.Triangle.V 3 1)} (h : LAT.Legal f) :
+  ∑ a, LAT.wt (LAT.Triangle.p 3 1) f (Sum.inr a) ≤ 330
+'LAT.Triangle.leaf_sum_13' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.obstruction_13 {f : LAT.Labels (LAT.Triangle.V 3 1)} (h : LAT.Legal f)
+  (hp : LAT.Proper (LAT.Triangle.p 3 1) f) (hsmall : LAT.colors (LAT.Triangle.p 3 1) f ≤ 3) :
+  ∃ i j,
+    (∀ (l : Fin 3), LAT.Triangle.W f i ≤ LAT.Triangle.W f l) ∧
+      i ≠ j ∧
+        (∀ (l : Fin 3), l ≠ i → LAT.Triangle.W f j ≤ LAT.Triangle.W f l) ∧
+          LAT.Triangle.W f i ≤ 32 ∧
+            67 ≤ LAT.Triangle.W f i + LAT.Triangle.W f j ∧
+              35 ≤ LAT.Triangle.W f j ∧
+                (∀ (a : Fin (LAT.Triangle.count 3 1 i)), 9 ≤ LAT.Triangle.arm f i a) ∧ 36 ≤ LAT.Triangle.W f i
+'LAT.Triangle.obstruction_13' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.conjecture_3_1_false :
+  ¬∀ (U : Type) [inst : Fintype U] [inst_1 : DecidableEq U] (q : U → U),
+      LAT.IsUnicyclic q → LAT.ThreeChromatic q → LAT.Exact q 3
+'LAT.Triangle.conjecture_3_1_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.conjecture_unions_false :
+  ¬∀ (U : Type) [inst : Fintype U] [inst_1 : DecidableEq U] (q : U → U),
+      LAT.IsUnicyclic q → LAT.ThreeChromatic q → ∀ (c : ℕ), 0 < c → LAT.Exact (LAT.copies q c) 3
+'LAT.Triangle.conjecture_unions_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.first_two {k δ : ℕ} {f : LAT.Labels (LAT.Triangle.V k δ)} (hk : 3 ≤ k) (hd : δ ≤ 1) (h : LAT.Legal f)
+  (hp : LAT.Proper (LAT.Triangle.p k δ) f) (hsmall : LAT.colors (LAT.Triangle.p k δ) f ≤ 3) :
+  ∃ i j,
+    (∀ (l : Fin 3), LAT.Triangle.W f i ≤ LAT.Triangle.W f l) ∧
+      i ≠ j ∧
+        (∀ (l : Fin 3), l ≠ i → LAT.Triangle.W f j ≤ LAT.Triangle.W f l) ∧
+          LAT.Triangle.W f i ≤ 6 * k + 14 ∧
+            2 * k ^ 2 + 11 * k + 16 ≤ LAT.Triangle.W f i + LAT.Triangle.W f j ∧
+              2 * Fintype.card (LAT.Triangle.V k δ) + 9 ≤ LAT.Triangle.W f j ∧
+                ∀ (a : Fin (LAT.Triangle.count k δ i)), 9 ≤ LAT.Triangle.arm f i a
+'LAT.Triangle.first_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.two_lower {k δ : ℕ} {f : LAT.Labels (LAT.Triangle.V k δ)} (h : LAT.Legal f) {i j : Fin 3} (hne : i ≠ j) :
+  2 * k ^ 2 + 11 * k + 16 ≤ LAT.Triangle.W f i + LAT.Triangle.W f j
+'LAT.Triangle.two_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.at_least_four {k δ : ℕ} {f : LAT.Labels (LAT.Triangle.V k δ)} (hk : 3 ≤ k) (hd : δ ≤ 1) (h : LAT.Legal f)
+  (hp : LAT.Proper (LAT.Triangle.p k δ) f) : 4 ≤ LAT.colors (LAT.Triangle.p k δ) f
+'LAT.Triangle.at_least_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.four_certificate {k δ : ℕ} (hk : 3 ≤ k) (hd : δ ≤ 1) :
+  LAT.Legal (LAT.Triangle.four k δ) ∧
+    LAT.Proper (LAT.Triangle.p k δ) (LAT.Triangle.four k δ) ∧
+      LAT.colors (LAT.Triangle.p k δ) (LAT.Triangle.four k δ) ≤ 4
+'LAT.Triangle.four_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.small_10 : LAT.Triangle.Certificate LAT.Triangle.f10 14 18 21
+'LAT.Triangle.small_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.small_11 : LAT.Triangle.Certificate LAT.Triangle.f11 16 20 45
+'LAT.Triangle.small_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.small_20 : LAT.Triangle.Certificate LAT.Triangle.f20 22 24 47
+'LAT.Triangle.small_20' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.small_21 : LAT.Triangle.Certificate LAT.Triangle.f21 21 25 74
+'LAT.Triangle.small_21' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.copy_legal (c : ℕ) : LAT.Legal (LAT.Triangle.copyLabel c)
+'LAT.Triangle.copy_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.copy_weight {c : ℕ} (j : Fin c) (i : Fin 3) :
+  LAT.wt (LAT.copies LAT.Triangle.cycle c) (LAT.Triangle.copyLabel c) (j, i) = LAT.Triangle.copyWeight c i
+'LAT.Triangle.copy_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.exact_copies (c : ℕ) (hc : 0 < c) : LAT.Exact (LAT.copies LAT.Triangle.cycle c) 3
+'LAT.Triangle.exact_copies' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.terms_product (t : ℕ) (i : Fin t) : LAT.Family.qty t i * LAT.Family.D t (↑i + 1) = 2 * LAT.Family.m t
+'LAT.Family.terms_product' depends on axioms: [propext, Quot.sound]
+LAT.Family.geom (t : ℕ) : Fintype.card (LAT.Family.U t) * (LAT.Family.b t - 1) + LAT.Family.b t = LAT.Family.m t
+'LAT.Family.geom' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.room (t : ℕ) : Fintype.card (LAT.Family.U t) + 3 ≤ LAT.Family.m t
+'LAT.Family.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.tri_terms (t : ℕ) (i : Fin 3) :
+  LAT.wt (LAT.Family.par t) (fun x => 1) (LAT.tri (LAT.Family.m t) (LAT.Family.h t) i) = 2 * LAT.Family.m t
+'LAT.Family.tri_terms' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.hub_terms (t : ℕ) (i : Fin t) (j : Fin (LAT.Family.qty t i)) :
+  LAT.wt (LAT.Family.par t) (fun x => 1) (LAT.hub (LAT.Family.m t) (LAT.Family.h t) ⟨i, j⟩) = LAT.Family.D t (↑i + 1)
+'LAT.Family.hub_terms' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.size (t : ℕ) : LAT.Family.n t + 2 * (Fintype.card (LAT.Family.U t) + 3) = (t + 3) * (2 * LAT.Family.m t)
+'LAT.Family.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.N_eq (t c : ℕ) : LAT.Family.N t c = 2 * c * LAT.Family.n t
+'LAT.Family.N_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.parent_triangle_cycle {U : Type} [Fintype U] (m : ℕ) (h : U → ℕ) :
+  (LAT.parent m h)^[3] (LAT.tri m h 0) = LAT.tri m h 0 ∧
+    (∀ (i : Fin 3), (LAT.parent m h)^[↑i] (LAT.tri m h 0) = LAT.tri m h i) ∧
+      ∀ (v : LAT.Node m h), ∃ k, (LAT.parent m h)^[k] v = LAT.tri m h 0
+'LAT.parent_triangle_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.parent_periodic_iff {U : Type} [Fintype U] (m : ℕ) (h : U → ℕ) (v : LAT.Node m h) :
+  (∃ k, 0 < k ∧ (LAT.parent m h)^[k] v = v) ↔ ∃ i, v = LAT.tri m h i
+'LAT.parent_periodic_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.parent_three_chromatic {U : Type} [Fintype U] (m : ℕ) (h : U → ℕ) : LAT.ThreeChromatic (LAT.parent m h)
+'LAT.parent_three_chromatic' depends on axioms: [propext, Quot.sound]
+LAT.parent_radius_two {U : Type} [Fintype U] (m : ℕ) (h : U → ℕ) (v : LAT.Node m h) :
+  LAT.WalkLE (LAT.parent m h) 2 v (LAT.tri m h 0)
+'LAT.parent_radius_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.sum_lower {α : Type} (s : Finset α) (f : α → ℕ) (hi : Function.Injective f) (hp : ∀ (a : α), 1 ≤ f a) :
+  s.card * (s.card + 1) ≤ 2 * ∑ a ∈ s, f a
+'LAT.sum_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.average {V : Type} [Fintype V] [DecidableEq V] {I : Type} [Fintype I] [DecidableEq I] [Nonempty I] {p : V → V}
+  {f : LAT.Labels V} (hf : LAT.Legal f) (a : I → V) (hi : Function.Injective a) (hn : ∀ (i j : I), p (a i) ≠ a j)
+  (d : ℕ) (hd : ∀ (i : I), LAT.wt p (fun x => 1) (a i) = d) :
+  ∃ i, d * (Fintype.card I * d + 1) ≤ 2 * LAT.wt p f (a i) ∧ ∀ (j : I), LAT.wt p f (a j) ≤ LAT.wt p f (a i)
+'LAT.average' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.sep (t c k : ℕ) :
+  2 * (LAT.Family.D t k * LAT.Family.N t c) < LAT.Family.D t (k + 1) * (c * (2 * LAT.Family.m t) + 1)
+'LAT.Family.sep' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.group_high {t c : ℕ} {f : LAT.Labels (LAT.Family.X t c)} (hc : 0 < c) (hf : LAT.Legal f) (i : Fin t) :
+  ∃ a,
+    LAT.Family.D t ↑i * LAT.Family.N t c < LAT.wt (LAT.Family.P t c) f (a.1, LAT.Family.spoke t i a.2) ∧
+      LAT.wt (LAT.Family.P t c) f (a.1, LAT.Family.spoke t i a.2) ≤ LAT.Family.D t (↑i + 1) * LAT.Family.N t c
+'LAT.Family.group_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.core_high {t c : ℕ} {f : LAT.Labels (LAT.Family.X t c)} (hc : 0 < c) (hf : LAT.Legal f) :
+  ∃ j, ∀ (i : Fin 3), LAT.Family.D t t * LAT.Family.N t c < LAT.wt (LAT.Family.P t c) f (j, LAT.Family.core t i)
+'LAT.Family.core_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.leaf_low {t c : ℕ} {f : LAT.Labels (LAT.Family.X t c)} (hf : LAT.Legal f) (j : Fin c) :
+  LAT.wt (LAT.Family.P t c) f (j, LAT.Family.oneLeaf t) ≤ LAT.Family.D t 0 * LAT.Family.N t c
+'LAT.Family.leaf_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.representatives {t c : ℕ} (hc : 0 < c) (f : LAT.Labels (LAT.Family.X t c)) (hf : LAT.Legal f)
+  (hinj : ∀ (j : Fin c), Function.Injective fun i => LAT.wt (LAT.Family.P t c) f (j, LAT.Family.core t i)) :
+  ∃ rep,
+    (∀ (z : LAT.Family.Class t), LAT.Family.kind (rep z).2 = z) ∧
+      Function.Injective fun z => LAT.wt (LAT.Family.P t c) f (rep z)
+'LAT.Family.representatives' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.lower {t c : ℕ} (hc : 0 < c) (f : LAT.Labels (LAT.Family.X t c)) (hf : LAT.Legal f)
+  (hp : LAT.Proper (LAT.Family.P t c) f) : t + 4 ≤ LAT.colors (LAT.Family.P t c) f
+'LAT.Family.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.ordered_blocks (t : ℕ) {i j : Fin t} (hij : i < j) :
+  LAT.Interval.offset t i + LAT.Interval.width t i ≤ LAT.Interval.offset t j
+'LAT.Interval.ordered_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.blocks_total (t : ℕ) : Fintype.card (LAT.Interval.HubLeaves t) = ∑ i, LAT.Interval.width t i
+'LAT.Interval.blocks_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.group_pair (t : ℕ) (i : Fin t) (j : Fin (LAT.Family.qty t i)) (r : Fin (LAT.Interval.perHub t i)) :
+  let l := LAT.Interval.assignment t (true, LAT.hl (LAT.Family.m t) (LAT.Family.h t) ⟨i, j⟩ r false);
+  let u := LAT.Interval.assignment t (true, LAT.hl (LAT.Family.m t) (LAT.Family.h t) ⟨i, j⟩ r true);
+  LAT.Interval.offset t i < l ∧
+    l < u ∧
+      u ≤ LAT.Interval.offset t i + LAT.Interval.width t i ∧
+        l + u = 2 * LAT.Interval.offset t i + LAT.Interval.width t i + 1
+'LAT.Interval.group_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.group_covers (t : ℕ) (i : Fin t) (a : ℕ) (ha : LAT.Interval.offset t i < a)
+  (hb : a ≤ LAT.Interval.offset t i + LAT.Interval.width t i) :
+  ∃ j r side, LAT.Interval.assignment t (true, LAT.hl (LAT.Family.m t) (LAT.Family.h t) ⟨i, j⟩ r side) = a
+'LAT.Interval.group_covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.triangle_leaf (t : ℕ) (i : Fin 3) (j : Fin (LAT.tc (LAT.Family.U t) (LAT.Family.m t) i)) :
+  let v := LAT.tl (LAT.Family.m t) (LAT.Family.h t) i j;
+  let e := LAT.Interval.assignment t (true, v);
+  Fintype.card (LAT.Interval.HubLeaves t) < e ∧
+    e ≤ LAT.Interval.leaves t ∧ LAT.Interval.assignment t (false, v) + e = 2 * LAT.Family.n t + 1
+'LAT.Interval.triangle_leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.hub_leaf (t : ℕ) (u : LAT.Family.U t) (j : Fin (LAT.Family.h t u)) (s : Bool) :
+  let v := LAT.hl (LAT.Family.m t) (LAT.Family.h t) u j s;
+  let e := LAT.Interval.assignment t (true, v);
+  1 ≤ e ∧
+    e ≤ Fintype.card (LAT.Interval.HubLeaves t) ∧ LAT.Interval.assignment t (false, v) + e = 2 * LAT.Family.n t + 1
+'LAT.Interval.hub_leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.spoke_pair (t : ℕ) (u : LAT.Family.U t) :
+  let v := LAT.hub (LAT.Family.m t) (LAT.Family.h t) u;
+  let e := LAT.Interval.assignment t (true, v);
+  LAT.Interval.leaves t < e ∧ e ≤ LAT.Family.n t - 3 ∧ LAT.Interval.assignment t (false, v) + e = 2 * LAT.Family.n t + 1
+'LAT.Interval.spoke_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.triangle_range (t : ℕ) (i : Fin 3) :
+  let v := LAT.tri (LAT.Family.m t) (LAT.Family.h t) i;
+  let e := LAT.Interval.assignment t (true, v);
+  let a := LAT.Interval.assignment t (false, v);
+  LAT.Family.n t - 3 < e ∧ e ≤ LAT.Family.n t ∧ LAT.Family.n t < a ∧ a ≤ LAT.Family.n t + 3
+'LAT.Interval.triangle_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.assignment_legal (t : ℕ) : LAT.Legal (LAT.Interval.assignment t)
+'LAT.Interval.assignment_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Interval.assignment_uniform (t : ℕ) : LAT.Uniform (LAT.Family.m t) (LAT.Family.h t) (LAT.Interval.assignment t)
+'LAT.Interval.assignment_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Upper.balanced {U : Type} [Fintype U] (m : ℕ) (h : U → ℕ) [DecidableEq U] (hm : Fintype.card U + 3 ≤ m) :
+  LAT.Balanced (LAT.parent m h) (LAT.Upper.sign m h)
+'LAT.Upper.balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.interval_upper (t : ℕ) [d : DecidableEq (LAT.Family.V t)] :
+  ∃ f, LAT.Legal f ∧ LAT.Uniform (LAT.Family.m t) (LAT.Family.h t) f ∧ ∃ g, LAT.Balanced (LAT.Family.par t) g
+'LAT.interval_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.legal_expand {V : Type} [Fintype V] {f : LAT.Labels V} (hf : LAT.Legal f) (g : Bool × V → Bool) (c : ℕ) :
+  LAT.Legal (LAT.expand f g c)
+'LAT.legal_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.wt_lift {V : Type} [Fintype V] [DecidableEq V] {c : ℕ} (p : V → V) {f : LAT.Labels V} (hf : LAT.Legal f)
+  {g : Bool × V → Bool} (hg : LAT.Balanced p g) (j : Fin c) (x : V) :
+  2 * LAT.wt (LAT.copies p c) (LAT.expand f g c) (j, x) + (c - 1) * LAT.wt p (fun x => 1) x = 2 * (c * LAT.wt p f x)
+'LAT.wt_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.realize {t c : ℕ} (hc : 0 < c) {f : LAT.Labels (LAT.Family.V t)} (hf : LAT.Legal f)
+  (hu : LAT.Uniform (LAT.Family.m t) (LAT.Family.h t) f) {g : Bool × LAT.Family.V t → Bool}
+  (hg : LAT.Balanced (LAT.Family.par t) g) :
+  LAT.Legal (LAT.expand f g c) ∧
+    LAT.Proper (LAT.Family.P t c) (LAT.expand f g c) ∧ LAT.colors (LAT.Family.P t c) (LAT.expand f g c) = t + 4
+'LAT.Family.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.all_copies (t : ℕ) :
+  ∃ f g,
+    LAT.Legal f ∧
+      LAT.Uniform (LAT.Family.m t) (LAT.Family.h t) f ∧
+        LAT.Balanced (LAT.Family.par t) g ∧
+          ∀ (c : ℕ),
+            0 < c →
+              LAT.Legal (LAT.expand f g c) ∧
+                LAT.Proper (LAT.Family.P t c) (LAT.expand f g c) ∧
+                  LAT.colors (LAT.Family.P t c) (LAT.expand f g c) = t + 4
+'LAT.Family.all_copies' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.exact (t c : ℕ) (hc : 0 < c) : LAT.Exact (LAT.Family.P t c) (t + 4)
+'LAT.Family.exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.graph (t : ℕ) :
+  LAT.IsUnicyclic (LAT.Family.par t) ∧
+    LAT.HasCycleLength (LAT.Family.par t) 3 ∧
+      LAT.ThreeChromatic (LAT.Family.par t) ∧
+        LAT.DiamLE (LAT.Family.par t) 4 ∧
+          (1 ≤ t → ¬LAT.DiamLE (LAT.Family.par t) 3) ∧
+            LAT.Exact (LAT.Family.par t) (t + 4) ∧
+              ∀ (c : ℕ), 0 < c → LAT.Exact (LAT.copies (LAT.Family.par t) c) (t + 4)
+'LAT.Family.graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.spectrum (s : ℕ) (hs : 3 ≤ s) :
+  ∃ V x x_1 p,
+    LAT.IsUnicyclic p ∧
+      LAT.HasCycleLength p 3 ∧
+        LAT.ThreeChromatic p ∧ LAT.DiamLE p 4 ∧ LAT.Exact p s ∧ ∀ (c : ℕ), 0 < c → LAT.Exact (LAT.copies p c) s
+'LAT.spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.refute_for_each_count (c : ℕ) (hc : 0 < c) :
+  ∃ V x x_1 p, LAT.IsUnicyclic p ∧ LAT.ThreeChromatic p ∧ LAT.Exact (LAT.copies p c) 4 ∧ ¬LAT.Exact (LAT.copies p c) 3
+'LAT.refute_for_each_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.unbounded_diameter_four (B : ℕ) :
+  ∃ V x x_1 p s, LAT.IsUnicyclic p ∧ LAT.ThreeChromatic p ∧ LAT.DiamLE p 4 ∧ ¬LAT.DiamLE p 3 ∧ LAT.Exact p s ∧ B < s
+'LAT.unbounded_diameter_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.size_bounds (t : ℕ) :
+  (t + 2) * (2 * (4 * (t + 3)) ^ (t + 1)) ≤ LAT.Family.n t ∧ LAT.Family.n t ≤ (t + 3) * (2 * (4 * (t + 3)) ^ (t + 1))
+'LAT.Family.size_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.growth (n : ℕ → ℕ)
+  (hn : ∀ (t : ℕ), (t + 2) * (2 * (4 * (t + 3)) ^ (t + 1)) ≤ n t ∧ n t ≤ (t + 3) * (2 * (4 * (t + 3)) ^ (t + 1)))
+  (c : ℕ) (hc : 0 < c) :
+  Filter.Tendsto (fun t => Real.log ↑(c * n t) / (↑t * Real.log ↑t)) Filter.atTop (nhds 1) ∧
+    Filter.Tendsto (fun t => (↑t + 4) / (Real.log ↑(c * n t) / Real.log (Real.log ↑(c * n t)))) Filter.atTop (nhds 1)
+'LAT.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.limits (c : ℕ) (hc : 0 < c) (χ : ℕ → ℕ) (hχ : ∀ (t : ℕ), LAT.Exact (LAT.copies (LAT.Family.par t) c) (χ t)) :
+  Filter.Tendsto (fun t => Real.log ↑(Fintype.card (Fin c × LAT.Family.V t)) / (↑t * Real.log ↑t)) Filter.atTop
+      (nhds 1) ∧
+    Filter.Tendsto
+      (fun t =>
+        ↑(χ t) /
+          (Real.log ↑(Fintype.card (Fin c × LAT.Family.V t)) /
+            Real.log (Real.log ↑(Fintype.card (Fin c × LAT.Family.V t)))))
+      Filter.atTop (nhds 1)
+'LAT.Family.limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.attained_limits (c : ℕ) (hc : 0 < c) :
+  ∃ χ,
+    (∀ (t : ℕ), LAT.Exact (LAT.copies (LAT.Family.par t) c) (χ t)) ∧
+      Filter.Tendsto (fun t => Real.log ↑(Fintype.card (Fin c × LAT.Family.V t)) / (↑t * Real.log ↑t)) Filter.atTop
+          (nhds 1) ∧
+        Filter.Tendsto
+          (fun t =>
+            ↑(χ t) /
+              (Real.log ↑(Fintype.card (Fin c × LAT.Family.V t)) /
+                Real.log (Real.log ↑(Fintype.card (Fin c × LAT.Family.V t)))))
+          Filter.atTop (nhds 1)
+'LAT.Family.attained_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.parent_hub_leaves_distance {U : Type} [Fintype U] (m : ℕ) (h : U → ℕ) {u v : U} (hne : u ≠ v) (a : Fin (h u))
+  (b : Fin (h v)) (e f : Bool) :
+  LAT.WalkLE (LAT.parent m h) 4 (LAT.hl m h u a e) (LAT.hl m h v b f) ∧
+    ¬LAT.WalkLE (LAT.parent m h) 3 (LAT.hl m h u a e) (LAT.hl m h v b f)
+'LAT.parent_hub_leaves_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.parent_not_diam_le_three {U : Type} [Fintype U] (m : ℕ) (h : U → ℕ) (hh : ∀ (u : U), 0 < h u)
+  (h2 : 2 ≤ Fintype.card U) : ¬LAT.DiamLE (LAT.parent m h) 3
+'LAT.parent_not_diam_le_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.cycle_length_le_seven {V : Type} {p : V → V} [Fintype V] [DecidableEq V] {n : ℕ} (hc : LAT.HasCycleLength p n)
+  (hd : LAT.DiamLE p 3) : n ≤ 7
+'LAT.cycle_length_le_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.depth_one_of_long_cycle {V : Type} {p : V → V} [Fintype V] [DecidableEq V] {n : ℕ} (hc : LAT.HasCycleLength p n)
+  (hd : LAT.DiamLE p 3) (hlong : 4 ≤ n) (v : V) : p v ∈ LAT.cycleVertices p n
+'LAT.depth_one_of_long_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.depth_at_most_two {V : Type} {p : V → V} [Fintype V] [DecidableEq V] {n : ℕ} (hc : LAT.HasCycleLength p n)
+  (hd : LAT.DiamLE p 3) (v : V) : p (p v) ∈ LAT.cycleVertices p n
+'LAT.depth_at_most_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.unique_offcycle_nonleaf {V : Type} {p : V → V} [Fintype V] [DecidableEq V] {n : ℕ} (hc : LAT.HasCycleLength p n)
+  (hd : LAT.DiamLE p 3) {x y : V} (hx : x ∈ LAT.nonleaves p) (hy : y ∈ LAT.nonleaves p)
+  (hxc : x ∉ LAT.cycleVertices p n) (hyc : y ∉ LAT.cycleVertices p n) : x = y
+'LAT.unique_offcycle_nonleaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.ordinary_nonleaves_le_seven {V : Type} [Fintype V] [DecidableEq V] {E : Finset (V × V)}
+  (hg : LAT.OrdinaryUnicyclic E) (hd : LAT.OrdinaryDiamLE E 3) : (LAT.ordinaryNonleaves E).card ≤ 7
+'LAT.ordinary_nonleaves_le_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.labeling_le_nonleaves_succ {V : Type} [Fintype V] {p : V → V} [DecidableEq V] (hp : ∀ (x : V), p x ≠ x) :
+  ∃ f, LAT.Legal f ∧ LAT.Proper p f ∧ LAT.colors p f ≤ (LAT.nonleaves p).card + 1
+'LAT.labeling_le_nonleaves_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.ordinary_diameter_three_upper {V : Type} [Fintype V] [DecidableEq V] {E : Finset (V × V)}
+  (hg : LAT.OrdinaryUnicyclic E) (hd : LAT.OrdinaryDiamLE E 3) :
+  ∃ p,
+    LAT.IsUnicyclic p ∧
+      LAT.edgeSetOf p = E ∧ (LAT.nonleaves p).card ≤ 7 ∧ ∃ f, LAT.Legal f ∧ LAT.Proper p f ∧ LAT.colors p f ≤ 8
+'LAT.ordinary_diameter_three_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.diameter_threshold (d : ℕ) : LAT.UnboundedAt d ↔ 4 ≤ d
+'LAT.diameter_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+def LAT.unionParent : {c : ℕ} →
+  {V : Fin c → Type} → ((i : Fin c) → V i → V i) → (i : Fin c) × V i → (i : Fin c) × V i :=
+fun {c} {V} p x => ⟨x.fst, p x.fst x.snd⟩
+LAT.general_union_false (c : ℕ) (hc : 0 < c) :
+  ¬∀ (V : Fin c → Type) [inst : (i : Fin c) → Fintype (V i)] [inst_1 : (i : Fin c) → DecidableEq (V i)]
+      (p : (i : Fin c) → V i → V i),
+      (∀ (i : Fin c), LAT.IsUnicyclic (p i) ∧ LAT.ThreeChromatic (p i)) → LAT.Exact (LAT.unionParent p) 3
+'LAT.general_union_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Triangle.T_cycle (a b d : ℕ) : LAT.HasCycleLength (LAT.Triangle.T a b d) 3
+'LAT.Triangle.T_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.nonleaf_count (t : ℕ) : (LAT.nonleaves (LAT.Family.par t)).card = Fintype.card (LAT.Family.U t) + 3
+'LAT.Family.nonleaf_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.label_count (t c : ℕ) (hc : 0 < c) :
+  LAT.Family.N t c = 2 * c * LAT.Family.n t ∧ LAT.Family.N t c < 2 * c * ((t + 3) * (2 * LAT.Family.m t))
+'LAT.Family.label_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+LAT.Family.R_bigO : (fun t => ↑(Fintype.card (LAT.Family.U t) + 3)) =O[Filter.atTop] fun t => ↑(2 * LAT.Family.m t)
+'LAT.Family.R_bigO' depends on axioms: [propext, Classical.choice, Quot.sound]

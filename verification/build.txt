@@ -1,0 +1,50 @@
+Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)
+Lake version 5.0.0-6caaee8 (Lean version 4.19.0)
+
+Pinned dependency revisions checked
+mathlib c44e0c8ee63ca166450922a373c7409c5d26b00b
+plausible 77e08eddc486491d7b9e470926b3dbe50319451a
+LeanSearchClient 25078369972d295301f5a1e53c3e5850cf6d9d4c
+importGraph e6a9f0f5ee3ccf7443a0070f92b62f8db12ae82b
+proofwidgets c4919189477c3221e6a204008998b0d724f49904
+aesop 5d50b08dedd7d69b3d9b3176e0d58a23af228884
+Qq fa4f7f15d97591a9cf3aa7724ba371c7fc6dda02
+batteries f5d04a9c4973d401c8c92500711518f7c656f034
+Cli 02dbd02bc00ec4916e99b04b2245b30200e200d0
+
+$ lake build
+✔ [1805/1831] Built Unicyclic.Basic
+✔ [1806/1831] Built Unicyclic.Asymptotic
+✔ [1807/1831] Built Unicyclic.TriangleCommon
+✔ [1808/1831] Built Unicyclic.TriangleTransport
+✔ [1809/1831] Built Unicyclic.DiameterGeometry
+✔ [1810/1831] Built Unicyclic.Average
+✔ [1811/1831] Built Unicyclic.Lift
+✔ [1812/1831] Built Unicyclic.Formula
+✔ [1813/1831] Built Unicyclic.TriangleCopies
+✔ [1814/1831] Built Unicyclic.TriangleSmall
+✔ [1815/1831] Built Unicyclic.TriangleUpper
+✔ [1816/1831] Built Unicyclic.TriangleLower
+✔ [1817/1831] Built Unicyclic.Diameter
+✔ [1818/1831] Built Unicyclic.Structure
+✔ [1819/1831] Built Unicyclic.Triangle
+✔ [1820/1831] Built Unicyclic.Upper
+✔ [1821/1831] Built Unicyclic.Family
+✔ [1822/1831] Built Unicyclic.Representation
+✔ [1823/1831] Built Unicyclic.Separation
+✔ [1824/1831] Built Unicyclic.Interval
+✔ [1825/1831] Built Unicyclic.Palette
+✔ [1826/1831] Built Unicyclic.Realize
+✔ [1827/1831] Built Unicyclic.Results
+✔ [1828/1831] Built Unicyclic.Unions
+✔ [1829/1831] Built Unicyclic.Limits
+✔ [1830/1831] Built Unicyclic
+Build completed successfully.
+
+$ lake env lean Check.lean
+Exit 0. 90 individual axiom reports in statements.txt
+
+$ lake env lean --run Replay.lean
+Exit 0. See replay.txt for all modules and theorem dependencies.
+Axioms of all project declarations: [propext, Quot.sound, Classical.choice]
+PASS: 696 theorems, 862 declarations, 26 modules
