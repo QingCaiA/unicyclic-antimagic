@@ -1,5 +1,7 @@
 # Unbounded local antimagic total chromatic number on unicyclic graphs
 
+> **Formal verification pending.** The text and PDF below are the original mathematical draft. None of its results has yet been certified by a proof assistant. See the [claim-by-claim register](FORMAL.md) before relying on these claims.
+
 [中文版](README.zh-CN.md) · [Research note (PDF)](note.pdf) · [Verification code](verify.py)
 
 [Gee-Choon Lau, Conjecture 3.1, p. 13, arXiv:2612.16288v1](https://arxiv.org/pdf/2612.16288v1#page=13) predicts a local antimagic total chromatic number of 3 for every connected unicyclic tripartite graph and for finite disjoint unions of such graphs.
