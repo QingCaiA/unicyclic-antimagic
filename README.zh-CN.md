@@ -1,5 +1,7 @@
 # 单圈图的局部反幻全染色数没有上界
 
+**2026 年 12 月 24 日文献补注**　三角形每个顶点挂三片叶的 12 点反例已有更早公开记录。本项还给出任意指定 s ≥ 3 下，同一单圈图任意多份不交并共用标号集的统一构造。 [来源与原文](README.md)
+
 > **已通过 Lean 4.19.0 内核检查。** [逐项核验清单](FORMAL.md) · [反例证明](Unicyclic/Triangle.lean) · [主定理](Unicyclic/Results.lean) · [公理报告](verification/statements.txt) · [内核重放记录](verification/replay.txt)
 >
 > 在仓库根目录运行 `python check.py --fetch` 可复核形式化证明。下文及 PDF 保留原稿，数值样例与形式化证明分开检查。
