@@ -1,6 +1,8 @@
 # Unbounded local antimagic total chromatic number on unicyclic graphs
 
-**Literature update · 24 December 2026.** The 12-vertex counterexample to Lau's Conjecture 3.1, a triangle with three leaves at each vertex, was already reported in [trureturing issue 43368](https://github.com/the-omega-institute/trureturing/issues/43368#issuecomment-7624464483). This work also constructs, for each integer s ≥ 3, one connected unicyclic graph that realizes s for every positive number of disjoint copies with a shared label set.
+For each integer *s* ≥ 3, there is a connected unicyclic graph *H* of diameter at most four such that the local antimagic total chromatic number of *cH* is *s* for every positive integer *c*. The same graph works for all copy counts, with one label set shared across the disjoint copies.
+
+**Literature update · 24 December 2026.** The 12-vertex counterexample to Lau’s Conjecture 3.1, a triangle with three leaves at each vertex, was already reported in [trureturing issue 43368](https://github.com/the-omega-institute/trureturing/issues/43368#issuecomment-7624464483).
 
 > **Lean 4.19.0 kernel checks passed.** [Claim-by-claim register](FORMAL.md) · [Counterexamples](Unicyclic/Triangle.lean) · [Main theorems](Unicyclic/Results.lean) · [Axiom reports](verification/statements.txt) · [Kernel replay](verification/replay.txt)
 >

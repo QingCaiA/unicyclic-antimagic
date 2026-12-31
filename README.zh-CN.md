@@ -1,6 +1,8 @@
 # 单圈图的局部反幻全染色数没有上界
 
-**2026 年 12 月 24 日文献补注**　三角形每个顶点挂三片叶的 12 点反例已有更早公开记录。本项还给出任意指定 s ≥ 3 下，同一单圈图任意多份不交并共用标号集的统一构造。 [来源与原文](README.md)
+对每个整数 *s* ≥ 3，都存在一张直径至多为 4 的连通单圈图 *H*，使任意正整数 *c* 份不交并 *cH* 的局部反幻全染色数恰为 *s*。选定 *s* 后无需随份数更换图，各份图共用一套标号。
+
+**2026 年 12 月 24 日文献补注**　针对 Lau 猜想 3.1 的 12 点反例是在三角形每个顶点挂三片叶。该反例已有更早的公开记录，见 [trureturing issue 43368](https://github.com/the-omega-institute/trureturing/issues/43368#issuecomment-7624464483)。[英文说明与原文](README.md)
 
 > **已通过 Lean 4.19.0 内核检查。** [逐项核验清单](FORMAL.md) · [反例证明](Unicyclic/Triangle.lean) · [主定理](Unicyclic/Results.lean) · [公理报告](verification/statements.txt) · [内核重放记录](verification/replay.txt)
 >
